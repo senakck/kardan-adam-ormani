@@ -22,7 +22,8 @@ button:focus-visible,input:focus-visible,.adam:focus-visible{outline:3px solid #
 #sahne{position:relative;height:100%;overflow:hidden;background:linear-gradient(#232a5c 0,#4b4b8c 28%,#a9789f 46%,#f5b39a 60%)}
 #kaydir{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #kaydir::-webkit-scrollbar{display:none}
-#orman{display:block;height:100%}
+#orman{display:block;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.adam:focus:not(:focus-visible){outline:none}
 #kar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #isik{position:absolute;left:0;top:0;width:100%;height:64px;pointer-events:none}
 header{position:absolute;inset:clamp(62px,10vh,84px) 16px auto;color:#fff;text-align:center;pointer-events:none;text-shadow:0 2px 14px #232a5c99}
@@ -33,6 +34,8 @@ header p{margin:2px 0 0;font-size:18px}
 #alt{position:absolute;left:16px;right:16px;bottom:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #not{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:13px;color:#4a4a78;margin:0;pointer-events:none}
 .adam{cursor:pointer}
+.adam.benim{cursor:grab;touch-action:none}
+#orman.tasiniyor{cursor:grabbing}#orman.tasiniyor .benim{opacity:.25}
 .ad{font:700 18px Baloo,sans-serif;fill:#1f2347;text-anchor:middle}
 .dus{animation:dus .9s cubic-bezier(.3,0,.6,1);transform-box:fill-box;transform-origin:50% 100%}
 @keyframes dus{0%{transform:translateY(-520px)}70%{transform:none}80%{transform:scale(1.12,.86)}92%{transform:scale(.97,1.04)}100%{transform:none}}
@@ -174,7 +177,7 @@ async function baglan(){
   f.onSnapshot(f.query(f.collection(db,'kardanadamlar'),f.orderBy('tarih'),f.limit(500)),s=>{
     const yeni=s.docs.map(d=>{const v=d.data({serverTimestamps:'estimate'});return{...v,id:d.id,isim:String(v.isim??'').slice(0,14),tarih:v.tarih?.toMillis?.()??0}});
     const gelen=geldi?yeni.filter(a=>!liste.some(b=>b.id===a.id)).map(a=>a.id):[];
-    liste=yerlestir(yeni);geldi=true;not('');
+    liste=yerlestir(yeni);geldi=true;
     const imza=JSON.stringify(liste.map(a=>[a.id,a.isim,a.atki,a.sapka,a.yuz,a.kol,a.yer]));
     if(imza!==eski||!liste.length){eski=imza;ormanCiz(gelen);if(gelen.includes(ben))git(ben)}
   },h=>{console.error(h);not('Ormana ulaşılamadı. Sayfayı yenileyip tekrar dene.')});
@@ -201,8 +204,9 @@ function cam(x,y,s,uzak){
 }
 const tepe=(W,y,g,b,f)=>{let d=`M0 ${H}V${y}`;for(let x=0;x<W;x+=b*2)d+=`q${b/2} ${-g} ${b} 0t${b} 0`;return `<path d="${d}V${H}z" fill="${f}"/>`};
 const TANIM='<defs><radialGradient id="top" cx=".34" cy=".28" r=".82"><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#b9b3dd"/></radialGradient></defs>';
-let W=0;const KATIL=$('ac').textContent;
+let W=0,suruk=null;const KATIL=$('ac').textContent;
 function ormanCiz(yeni=[]){
+  if(suruk?.basladi)return;   // sürüklerken orman yeniden çizilmesin, bırakınca çizilecek
   const kutu=$('kaydir');
   W=Math.max(120+(Math.max(-1,...liste.map(a=>a.yer))+1)*ARA,Math.ceil(kutu.clientWidth/kutu.clientHeight*H));
   let s=TANIM+'<circle cx="186" cy="268" r="84" fill="#ffd9b8" opacity=".28"/><circle cx="186" cy="268" r="56" fill="#ffeedd"/>';
@@ -216,13 +220,14 @@ function ormanCiz(yeni=[]){
   // Arkadakiler önce çizilir ki öndekiler üstlerine gelsin
   liste.map(a=>({a,...yer(a.yer)})).sort((p,q)=>p.y-q.y).forEach(({a,x,y,s:b})=>{
     const g=Math.max(50,[...a.isim].length*9.5+24),e=.74/b; // e: uzaktakilerin adı da okunsun
-    s+=`<g class="adam" data-id="${kacis(a.id)}" tabindex="0" role="button" aria-label="${kacis(a.isim)}" transform="translate(${x} ${y}) scale(${b})"><g class="${yeni.includes(a.id)?'dus':''}">${adamCiz(a)}</g><g transform="translate(0 4) scale(${e})"><rect x="${-g/2}" y="0" width="${g}" height="25" rx="12.500" fill="#fff" stroke="#cfc9e6"/><text class="ad" y="18.5">${kacis(a.isim)}</text></g></g>`;
+    s+=`<g class="adam${a.id===ben?' benim':''}" data-id="${kacis(a.id)}" tabindex="0" role="button" aria-label="${kacis(a.isim)}" transform="translate(${x} ${y}) scale(${b})"><g class="${yeni.includes(a.id)?'dus':''}">${adamCiz(a)}</g><g transform="translate(0 4) scale(${e})"><rect x="${-g/2}" y="0" width="${g}" height="25" rx="12.500" fill="#fff" stroke="#cfc9e6"/><text class="ad" y="18.5">${kacis(a.isim)}</text></g></g>`;
   });
   const o=$('orman');o.setAttribute('viewBox',`0 0 ${W} ${H}`);o.style.width=W/H*kutu.clientHeight+'px';o.innerHTML=s;
   const n=liste.length,var_=benimki();
   $('sayi').textContent=!geldi?'Dostlar geliyor...':!n?'Orman seni bekliyor, ilk dost sen ol!':var_?`${n} dost burada üşüyor, sen de aralarındasın!`:`${n} dost burada üşüyor, bir tek sen eksiksin!`;
-  $('ac').textContent=var_?'Kardan adamını değiştir':KATIL;
+  $('ac').textContent=var_?'Değiştir':KATIL;
   $('bul').hidden=!var_;
+  if(bagli&&geldi)not(var_?'Kardan adamını tutup istediğin yere sürükle':'');
 }
 function git(id){
   const a=liste.find(a=>a.id===id);if(!a)return;
@@ -285,13 +290,75 @@ $('bul').addEventListener('click',()=>{const a=benimki();if(a){git(a.id);kart(a.
 addEventListener('keydown',e=>{if(e.key==='Escape')panelKapali()});
 // Fareyle tutup sürükleme ve tekerlek
 {const k=$('kaydir');let bas=null,kaydi=false;
- k.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){bas={x:e.clientX,s:k.scrollLeft};kaydi=false}});
+ k.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!suruk){bas={x:e.clientX,s:k.scrollLeft};kaydi=false}});
  addEventListener('pointermove',e=>{if(bas){const d=e.clientX-bas.x;if(Math.abs(d)>5)kaydi=true;if(kaydi)k.scrollLeft=bas.s-d}});
  addEventListener('pointerup',()=>bas=null);
  k.addEventListener('click',e=>{if(kaydi){e.stopPropagation();kaydi=false}},true);
  k.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){k.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});}
 
-/* ---------- 7. YAĞAN KAR: her tanenin yeri, hızı ve boyu var ---------- */
+/* ---------- 7. SÜRÜKLEME: herkes sadece kendi kardan adamını taşıyabilir ---------- */
+{
+const o=$('orman'),k=$('kaydir');let tikYut=false;
+// Ekrandaki parmağın ormandaki karşılığı
+const nokta=e=>{const b=o.getBoundingClientRect(),q=H/b.height;return{x:(e.clientX-b.left)*q,y:(e.clientY-b.top)*q}};
+// Parmağa en yakın BOŞ yer: dolu yerler listede olmadığı için üst üste gelemezler
+function enYakin(x,y){
+  const dolu=new Set(liste.filter(a=>a.id!==ben).map(a=>a.yer)),son=Math.min(Math.floor((W-80)/ARA),liste.length+30);
+  let iyi=benimki().yer,enAz=Infinity;
+  for(let i=0;i<=son;i++){if(dolu.has(i))continue;const p=yer(i),u=Math.hypot(p.x-x,p.y-y);if(u<enAz){enAz=u;iyi=i}}
+  return iyi;
+}
+function tasi(){
+  const p=nokta(suruk),a=benimki();if(!a)return birakma(false);
+  const x=p.x-suruk.dx,y=Math.max(370,Math.min(530,p.y-suruk.dy)),h=enYakin(x,y),q=yer(h);
+  suruk.hedef=h;
+  suruk.golge.setAttribute('transform',`translate(${x} ${y}) scale(${q.s*1.08})`);
+  suruk.iz.setAttribute('transform',`translate(${q.x} ${q.y}) scale(${q.s})`);
+}
+o.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.benim'),a=benimki();if(!g||!a||suruk||e.button)return;
+  const p=nokta(e),q=yer(a.yer);
+  suruk={id:e.pointerId,bx:e.clientX,by:e.clientY,clientX:e.clientX,clientY:e.clientY,dx:p.x-q.x,dy:p.y-q.y,basladi:false};
+});
+addEventListener('pointermove',e=>{
+  if(!suruk||e.pointerId!==suruk.id)return;
+  suruk.clientX=e.clientX;suruk.clientY=e.clientY;
+  if(!suruk.basladi){
+    if(Math.hypot(e.clientX-suruk.bx,e.clientY-suruk.by)<7)return;   // küçük titreme = dokunma sayılır
+    if(!benimki()){suruk=null;return}
+    const ns='http://www.w3.org/2000/svg';
+    suruk.iz=document.createElementNS(ns,'g');suruk.golge=document.createElementNS(ns,'g');
+    suruk.iz.innerHTML='<ellipse rx="58" ry="14" fill="#ffd76a" opacity=".55"/><ellipse rx="58" ry="14" fill="none" stroke="#c8352b" stroke-width="3" stroke-dasharray="9 7"/>';
+    suruk.golge.innerHTML=adamCiz(benimki());
+    for(const g of [suruk.iz,suruk.golge]){g.style.pointerEvents='none';o.append(g)}
+    o.classList.add('tasiniyor');suruk.basladi=true;requestAnimationFrame(kenar);
+  }
+  tasi();
+});
+// Ekranın kenarına gelince orman kendiliğinden kayar
+function kenar(){
+  if(!suruk?.basladi)return;
+  const b=k.getBoundingClientRect(),x=suruk.clientX-b.left,hiz=x<48?-(48-x)/6:x>b.width-48?(x-b.width+48)/6:0;
+  if(hiz){k.scrollLeft+=hiz;tasi()}
+  requestAnimationFrame(kenar);
+}
+async function birakma(kaydet){
+  const d=suruk;suruk=null;if(!d?.basladi)return;
+  o.classList.remove('tasiniyor');tikYut=true;setTimeout(()=>tikYut=false,60);
+  const a=benimki(),eski=a?.yer,tasindi=kaydet&&a&&d.hedef!==eski;
+  if(tasindi)a.yer=d.hedef;
+  ormanCiz();
+  if(tasindi)try{await bekle(fs.updateDoc(belge(),{yer:d.hedef}))}
+  catch(h){console.error(h);const b=benimki();if(b&&b.yer===d.hedef)b.yer=eski;ormanCiz();not('Taşınamadı, internetini kontrol edip tekrar dene.')}
+}
+addEventListener('pointerup',e=>{if(suruk&&e.pointerId===suruk.id)birakma(true)});
+addEventListener('pointercancel',e=>{if(suruk&&e.pointerId===suruk.id)birakma(false)});
+// Telefonda kendi kardan adamını tutunca sayfa kaymasın
+o.addEventListener('touchmove',e=>{if(suruk)e.preventDefault()},{passive:false});
+o.addEventListener('click',e=>{if(tikYut){tikYut=false;e.stopImmediatePropagation()}},true);
+}
+
+/* ---------- 8. YAĞAN KAR: her tanenin yeri, hızı ve boyu var ---------- */
 const tuval=$('kar'),ctx=tuval.getContext('2d');let G=0,Y=0,tane=[];
 function karKur(){
   const o=Math.min(devicePixelRatio||1,2);G=tuval.clientWidth;Y=tuval.clientHeight;
