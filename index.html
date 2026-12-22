@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kardan Dostlar Ormanı</title>
-<meta name="claude:search" content="Türkçe, etkileşimli bir yılbaşı sayfası: ışıklı bir gökyüzü altında karlı bir orman ve içinde isimli kardan adamlar. Ziyaretçi resimli seçeneklerden atkı, şapka, yüz ve kol seçip kendi kardan adamını yapar, adını yazar ve ormana bırakır. Hatıra defteri, dijital yılbaşı kartı, snowman guestbook. Taslak sürüm, örnek kardan adamlarla.">
+<meta name="claude:search" content="Türkçe, etkileşimli bir yılbaşı sayfası: ışıklı bir gökyüzü altında karlı bir orman ve içinde isimli kardan adamlar. Ziyaretçi resimli seçeneklerden atkı, şapka, yüz ve kol seçip kendi kardan adamını yapar, adını yazar ve ormana bırakır. Hatıra defteri, dijital yılbaşı kartı, snowman guestbook.">
 <style>
 /* Tek palet: kış günbatımı. Renkleri buradan değiştirebilirsin. */
 :root{color-scheme:light;--gece:#232a5c;--mor:#6a639f;--seftali:#f5b39a;--kar:#f3f1fb;--ink:#1f2347;--kirmizi:#c8352b}
@@ -12,6 +12,7 @@ body{margin:0;background:var(--gece);color:var(--ink);font:500 17px/1.35 Baloo,s
 h1,h2,button{font-family:Baloo,system-ui,sans-serif}
 button{font-size:17px;font-weight:700;min-height:46px;padding:4px 20px;border:0;border-radius:23px;cursor:pointer;color:var(--ink);background:#fff}
 button.ana{background:var(--kirmizi);color:#fff}
+button:disabled{opacity:.6}
 button:focus-visible,input:focus-visible,.adam:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -42,7 +43,7 @@ header p{margin:2px 0 0;font-size:18px}
   <svg id="isik" aria-hidden="true"></svg>
   <header><h1>Kardan Dostlar Ormanı <small>Sena'dan sevgilerle 💌</small></h1><p id="sayi"></p></header>
   <div id="alt"><button class="ana" id="ac">Sen de bize katıl ⛄</button><button id="bul" hidden>Benimkini bul</button></div>
-  <p id="not">Taslak: gördüğün isimler örnek</p>
+  <p id="not">Firebase ayarı eklenmedi, isimler örnek</p>
 
 <style>
 .panel{position:absolute;background:var(--kar);box-shadow:0 12px 40px #1f234766;z-index:2}
@@ -76,11 +77,23 @@ fieldset label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:1
     <div id="sekme" role="tablist" aria-label="Neyi değiştirmek istersin"></div>
     <div id="secimler"></div>
     <div><input id="isim" maxlength="14" aria-label="Adın" placeholder="Adını yaz (en fazla 14 harf)"><p id="hata" role="alert" hidden>Ormana bırakmak için adını yaz.</p></div>
-    <div class="son"><button type="button" id="rast">Rastgele</button><button class="ana">Ormana bırak</button></div>
+    <div class="son"><button type="button" id="rast">Rastgele</button><button class="ana" id="birak">Ormana bırak</button></div>
   </form>
   <div class="panel" id="kart" role="status" hidden><div><b id="kad"></b><span id="ktar"></span></div><button id="sil" hidden>Kaldır</button><button class="kapat" id="kkapat" aria-label="Kapat">×</button></div>
 </main>
 
+<script>
+/* ========== FIREBASE AYARI: { } arasını kendi firebaseConfig bilgilerinle değiştir ========== */
+const firebaseConfig = {
+  apiKey: "AIzaSyCRc1McCUKHKTvwEcM6gAX9ONQ5sWaOxuk",
+  authDomain: "kardan-dostlar.firebaseapp.com",
+  projectId: "kardan-dostlar",
+  storageBucket: "kardan-dostlar.firebasestorage.app",
+  messagingSenderId: "1055555238808",
+  appId: "1:1055555238808:web:de247406f7035cab0149ed"
+};
+/* =========================================================================================== */
+</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -129,13 +142,53 @@ function adamCiz(a){
   ${sec(SAPKA,a.sapka)(c)}`;
 }
 
-/* ---------- 3. VERİ: şimdilik örnekler + tarayıcı. Veritabanı gelince SADECE bu bölüm değişecek ---------- */
+/* ---------- 3. VERİ: kardan adamlar Firestore'da "kardanadamlar" koleksiyonunda durur ---------- */
+const FB='https://www.gstatic.com/firebasejs/13.5.1/',bagli=!!firebaseConfig.projectId;
+const not=y=>$('not').textContent=y;
+// Firebase ayarı yoksa boş kalmasın diye gösterilen örnekler
 const ORNEK=['Elif,3,bere,gulen,selam','Mert,0,silindir,havali,acik','Zeynep,5,kulaklik,kirpan,yukari','Can,2,bere,uykulu,acik','Defne,1,noel,gulen,yukari','Kerem,4,silindir,saskin,yukari','İrem,0,yok,gulen,selam','Burak,3,kulaklik,havali,selam','Ece,2,noel,kirpan,acik','Ozan,1,bere,saskin,yukari','Şule,5,silindir,gulen,selam','Ege,4,bere,uykulu,acik']
- .map((s,i)=>{const [isim,atki,sapka,yuz,kol]=s.split(',');return{id:'o'+i,isim,atki:+atki,sapka,yuz,kol,ornek:1}});
-let benim=[];
-try{const k=JSON.parse(localStorage.getItem('orman-v1'));if(Array.isArray(k))benim=k}catch{}
-const kaydet=()=>{try{localStorage.setItem('orman-v1',JSON.stringify(benim))}catch{}};
-const hepsi=()=>[...ORNEK,...benim];
+ .map((s,i)=>{const [isim,atki,sapka,yuz,kol]=s.split(',');return{id:'o'+i,isim,atki:+atki,sapka,yuz,kol,yer:i,ornek:1}});
+let liste=bagli?[]:ORNEK, ben=null, geldi=!bagli;   // ben: bu tarayıcının gizli kimliği
+const benimki=()=>liste.find(a=>a.id===ben);
+
+// Herkese bir yer: iki kişi aynı anda aynı yeri kaparsa sonra gelen en yakın boşluğa kayar
+function yerlestir(l){
+  const dolu=new Set();
+  return l.sort((a,b)=>a.tarih-b.tarih||(a.id<b.id?-1:1)).map(a=>{
+    let y=Number.isInteger(a.yer)&&a.yer>=0?Math.min(a.yer,l.length+30):0,d=0;
+    while(dolu.has(y+d)||y+d<0)d=d>0?-d:1-d;
+    dolu.add(y+d);return{...a,yer:y+d};
+  });
+}
+const bosYer=()=>{const d=new Set(liste.map(a=>a.yer));let y=0;while(d.has(y))y++;return y};
+
+let fs,db,auth,girisYap,hazir;
+async function baglan(){
+  const [u,f,g]=await Promise.all(['app','firestore','auth'].map(m=>import(FB+'firebase-'+m+'.js')));
+  const uyg=u.initializeApp(firebaseConfig);
+  fs=f;db=f.getFirestore(uyg);auth=g.getAuth(uyg);
+  girisYap=()=>g.signInAnonymously(auth);
+  g.onAuthStateChanged(auth,k=>{ben=k?k.uid:null;ormanCiz()});   // daha önce geldiyse kimliğini hatırlar
+  // onSnapshot: biri kardan adam ekleyince sayfa yenilenmeden herkese haber verir
+  let eski='';
+  f.onSnapshot(f.query(f.collection(db,'kardanadamlar'),f.orderBy('tarih'),f.limit(500)),s=>{
+    const yeni=s.docs.map(d=>{const v=d.data({serverTimestamps:'estimate'});return{...v,id:d.id,isim:String(v.isim??'').slice(0,14),tarih:v.tarih?.toMillis?.()??0}});
+    const gelen=geldi?yeni.filter(a=>!liste.some(b=>b.id===a.id)).map(a=>a.id):[];
+    liste=yerlestir(yeni);geldi=true;not('');
+    const imza=JSON.stringify(liste.map(a=>[a.id,a.isim,a.atki,a.sapka,a.yuz,a.kol,a.yer]));
+    if(imza!==eski||!liste.length){eski=imza;ormanCiz(gelen);if(gelen.includes(ben))git(ben)}
+  },h=>{console.error(h);not('Ormana ulaşılamadı. Sayfayı yenileyip tekrar dene.')});
+}
+const belge=()=>fs.doc(db,'kardanadamlar',ben);   // belgenin adı = kimlik, yani kişi başı bir kardan adam
+const bekle=p=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(new Error('zaman aşımı')),15000))]);
+async function birak(a){
+  await hazir;
+  if(!auth.currentUser)await girisYap();
+  ben=auth.currentUser.uid;
+  const eskisi=(await fs.getDoc(belge())).exists();
+  if(eskisi)await fs.updateDoc(belge(),a);
+  else await fs.setDoc(belge(),{...a,yer:bosYer(),tarih:fs.serverTimestamp()});
+}
 
 /* ---------- 4. ORMAN: genişlik kişi sayısıyla büyür ---------- */
 const H=600,ARA=70,SIRA=[[466,.65],[396,.5],[506,.74],[428,.57]];   // her sıra: [yer, boy]
@@ -148,10 +201,10 @@ function cam(x,y,s,uzak){
 }
 const tepe=(W,y,g,b,f)=>{let d=`M0 ${H}V${y}`;for(let x=0;x<W;x+=b*2)d+=`q${b/2} ${-g} ${b} 0t${b} 0`;return `<path d="${d}V${H}z" fill="${f}"/>`};
 const TANIM='<defs><radialGradient id="top" cx=".34" cy=".28" r=".82"><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#b9b3dd"/></radialGradient></defs>';
-let W=0;
-function ormanCiz(yeni){
-  const liste=hepsi(),kutu=$('kaydir');
-  W=Math.max(120+liste.length*ARA,Math.ceil(kutu.clientWidth/kutu.clientHeight*H));
+let W=0;const KATIL=$('ac').textContent;
+function ormanCiz(yeni=[]){
+  const kutu=$('kaydir');
+  W=Math.max(120+(Math.max(-1,...liste.map(a=>a.yer))+1)*ARA,Math.ceil(kutu.clientWidth/kutu.clientHeight*H));
   let s=TANIM+'<circle cx="186" cy="268" r="84" fill="#ffd9b8" opacity=".28"/><circle cx="186" cy="268" r="56" fill="#ffeedd"/>';
   for(let i=0;i<W/38;i++)s+=`<circle cx="${rast(i)*W}" cy="${rast(i+500)*190}" r="${.8+rast(i+90)*1.3}" fill="#fff" opacity=".8"/>`;
   s+=tepe(W,318,70,260,'#b189a8')+tepe(W,346,44,170,'#927ba6');
@@ -161,17 +214,19 @@ function ormanCiz(yeni){
   for(let i=0;i<W/84;i++){const x=i*84+rast(i+40)*34;if(x>115&&x<375)continue;s+=cam(x,384+rast(i+20)*10,.62+rast(i+60)*.34)}
   s+=tepe(W,402,14,240,'#ebe7f7')+tepe(W,520,16,300,'#f6f4fc');
   // Arkadakiler önce çizilir ki öndekiler üstlerine gelsin
-  liste.map((a,i)=>({a,...yer(i)})).sort((p,q)=>p.y-q.y).forEach(({a,x,y,s:b})=>{
+  liste.map(a=>({a,...yer(a.yer)})).sort((p,q)=>p.y-q.y).forEach(({a,x,y,s:b})=>{
     const g=Math.max(50,[...a.isim].length*9.5+24),e=.74/b; // e: uzaktakilerin adı da okunsun
-    s+=`<g class="adam" data-id="${kacis(a.id)}" tabindex="0" role="button" aria-label="${kacis(a.isim)}" transform="translate(${x} ${y}) scale(${b})"><g class="${a.id===yeni?'dus':''}">${adamCiz(a)}</g><g transform="translate(0 4) scale(${e})"><rect x="${-g/2}" y="0" width="${g}" height="25" rx="12.500" fill="#fff" stroke="#cfc9e6"/><text class="ad" y="18.5">${kacis(a.isim)}</text></g></g>`;
+    s+=`<g class="adam" data-id="${kacis(a.id)}" tabindex="0" role="button" aria-label="${kacis(a.isim)}" transform="translate(${x} ${y}) scale(${b})"><g class="${yeni.includes(a.id)?'dus':''}">${adamCiz(a)}</g><g transform="translate(0 4) scale(${e})"><rect x="${-g/2}" y="0" width="${g}" height="25" rx="12.500" fill="#fff" stroke="#cfc9e6"/><text class="ad" y="18.5">${kacis(a.isim)}</text></g></g>`;
   });
   const o=$('orman');o.setAttribute('viewBox',`0 0 ${W} ${H}`);o.style.width=W/H*kutu.clientHeight+'px';o.innerHTML=s;
-  $('sayi').textContent=`${liste.length} dost burada üşüyor, bir tek sen eksiksin!`;
-  $('bul').hidden=!benim.length;
+  const n=liste.length,var_=benimki();
+  $('sayi').textContent=!geldi?'Dostlar geliyor...':!n?'Orman seni bekliyor, ilk dost sen ol!':var_?`${n} dost burada üşüyor, sen de aralarındasın!`:`${n} dost burada üşüyor, bir tek sen eksiksin!`;
+  $('ac').textContent=var_?'Kardan adamını değiştir':KATIL;
+  $('bul').hidden=!var_;
 }
 function git(id){
-  const i=hepsi().findIndex(a=>a.id===id);if(i<0)return;
-  const k=$('kaydir');k.scrollTo({left:yer(i).x/H*k.clientHeight-k.clientWidth/2,behavior:sakin?'auto':'smooth'});
+  const a=liste.find(a=>a.id===id);if(!a)return;
+  const k=$('kaydir');k.scrollTo({left:yer(a.yer).x/H*k.clientHeight-k.clientWidth/2,behavior:sakin?'auto':'smooth'});
 }
 
 /* ---------- 5. YAPMA PANELİ ---------- */
@@ -194,31 +249,39 @@ function onizle(){
 function panel(acik){$('yap').hidden=!acik;$('alt').hidden=acik;if(acik){$('kart').hidden=true;onizle()}}
 $('secimler').addEventListener('change',e=>{const k=e.target.name;taslak[k]=k==='atki'?+e.target.value:e.target.value;onizle()});
 $('rast').addEventListener('click',()=>{for(const k in SECENEK){const d=SECENEK[k].degerler;taslak[k]=d[Math.floor(Math.random()*d.length)][0]}onizle()});
-$('ac').addEventListener('click',()=>{panel(true);$('kapat').focus()});
+$('ac').addEventListener('click',()=>{
+  const a=benimki();   // zaten varsa paneli onunkiyle doldur
+  if(a){for(const k in SECENEK)if(SECENEK[k].degerler.some(d=>d[0]===a[k]))taslak[k]=a[k];$('isim').value=a.isim}
+  $('birak').textContent=a?'Kaydet':'Ormana bırak';$('hata').hidden=true;
+  panel(true);$('kapat').focus()});
 $('kapat').addEventListener('click',()=>{panel(false);$('ac').focus()});
 $('isim').addEventListener('input',()=>$('hata').hidden=true);
-$('yap').addEventListener('submit',e=>{
+const hata=y=>{$('hata').textContent=y;$('hata').hidden=false};
+$('yap').addEventListener('submit',async e=>{
   e.preventDefault();
   const isim=$('isim').value.trim().replace(/\s+/g,' ');
-  if(!isim){$('hata').hidden=false;$('isim').focus();return}
-  const a={id:'b'+Date.now(),isim,...taslak,tarih:Date.now()};
-  benim.push(a);kaydet();$('isim').value='';panel(false);ormanCiz(a.id);git(a.id);
+  if(!isim){hata('Ormana bırakmak için adını yaz.');$('isim').focus();return}
+  if(!bagli){hata('Firebase ayarı henüz eklenmedi.');return}
+  const d=$('birak'),yazi=d.textContent;d.disabled=true;d.textContent='Bırakılıyor...';
+  try{await bekle(birak({isim,...taslak}));panel(false);git(ben)}
+  catch(h){console.error(h);hata('Olmadı. İnternetini kontrol edip tekrar dene.')}
+  d.disabled=false;d.textContent=yazi;
 });
 
 /* ---------- 6. KARDAN ADAMA DOKUNUNCA ---------- */
 let secili=null;
 function kart(id){
-  const a=hepsi().find(x=>x.id===id);if(!a)return;secili=id;
+  const a=liste.find(x=>x.id===id);if(!a)return;secili=id;
   $('kad').textContent=a.isim;
   $('ktar').textContent=a.ornek?'Örnek kardan adam':new Date(a.tarih).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+' tarihinde geldi';
-  $('sil').hidden=!!a.ornek;$('kart').hidden=false;$('yap').hidden=true;$('alt').hidden=true;
+  $('sil').hidden=a.id!==ben;$('kart').hidden=false;$('yap').hidden=true;$('alt').hidden=true;
 }
 const panelKapali=()=>{$('yap').hidden=true;$('kart').hidden=true;$('alt').hidden=false};
 $('orman').addEventListener('click',e=>{const g=e.target.closest('.adam');if(g)kart(g.dataset.id);else if(!$('kart').hidden)panelKapali()});
 $('orman').addEventListener('keydown',e=>{const g=e.target.closest('.adam');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();kart(g.dataset.id)}});
 $('kkapat').addEventListener('click',panelKapali);
-$('sil').addEventListener('click',()=>{benim=benim.filter(a=>a.id!==secili);kaydet();panelKapali();ormanCiz()});
-$('bul').addEventListener('click',()=>{const a=benim.at(-1);if(a){git(a.id);kart(a.id)}});
+$('sil').addEventListener('click',async()=>{try{await bekle(fs.deleteDoc(belge()));$('isim').value='';panelKapali()}catch(h){console.error(h);$('ktar').textContent='Kaldırılamadı, tekrar dene.'}});
+$('bul').addEventListener('click',()=>{const a=benimki();if(a){git(a.id);kart(a.id)}});
 addEventListener('keydown',e=>{if(e.key==='Escape')panelKapali()});
 // Fareyle tutup sürükleme ve tekerlek
 {const k=$('kaydir');let bas=null,kaydi=false;
@@ -256,6 +319,7 @@ function dongu(z){
 const boyut=new ResizeObserver(()=>{ormanCiz();karKur();karCiz();isikCiz()});
 
 function basla(d){
+  if(bagli){not('');hazir=baglan();hazir.catch(h=>{console.error(h);not('Ormana ulaşılamadı. Sayfayı yenileyip tekrar dene.')})}
   if(d&&d.taslak){taslak={...taslak,...d.taslak};$('isim').value=d.isim||'';if(d.acik)panel(true)}
   onizle();boyut.observe($('sahne'));if(!sakin)requestAnimationFrame(dongu);
 }
